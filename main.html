@@ -1,0 +1,533 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>Interview Kit v0.3 — JD → Questions, Plan, Rubric</title>
+<style>
+  :root{--bg:#0b0e14;--panel:#111827;--muted:#94a3b8;--text:#e5e7eb;--border:#1f2937;--chip:#0f172a;--accent:#7c3aed}
+  *{box-sizing:border-box}
+  body{margin:0;font:16px/1.5 system-ui,-apple-system,Segoe UI,Roboto,Ubuntu,Cantarell,Noto Sans,Arial;background:linear-gradient(180deg,#0b0e14,#0b0e14 60%,#0f172a);color:var(--text)}
+  .wrap{max-width:1100px;margin:32px auto;padding:0 16px}
+  h1{font-size:28px;margin:0 0 8px}
+  .sub{color:var(--muted);margin-bottom:20px}
+  .panel{background:rgba(17,24,39,.8);border:1px solid var(--border);border-radius:16px;padding:20px;box-shadow:0 10px 30px rgba(0,0,0,.25)}
+  textarea{width:100%;min-height:180px;background:#0b1220;color:var(--text);border:1px solid var(--border);border-radius:12px;padding:14px;resize:vertical}
+  .row{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+  .row-3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:16px}
+  label{display:block;font-weight:600;margin:8px 0 6px}
+  select,input[type="range"]{width:100%;background:#0b1220;color:var(--text);border:1px solid var(--border);border-radius:12px;padding:12px}
+  .btn{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--border);background:linear-gradient(180deg,#111827,#0b1220);color:var(--text);padding:10px 14px;border-radius:12px;cursor:pointer}
+  .btn:hover{border-color:#334155}
+  .btn.primary{background:linear-gradient(180deg,#2563eb,#1d4ed8);border-color:#1e40af}
+  .chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}
+  .chip{padding:6px 10px;border-radius:999px;border:1px solid var(--border);background:var(--chip);color:#cbd5e1;font-size:12px}
+  .out{white-space:pre-wrap;background:#0b1220;border:1px dashed #233146;border-radius:12px;padding:14px}
+  .muted{color:var(--muted);font-size:14px}
+  .small{font-size:13px}
+  .metric{background:#0b1220;padding:10px 12px;border:1px solid var(--border);border-radius:12px;display:inline-flex;align-items:center;gap:8px}
+  .grid{display:grid;grid-template-columns:1fr;gap:16px}
+  @media(min-width:960px){.grid{grid-template-columns:1.1fr .9fr}}
+  .section-title{font-size:18px;font-weight:700;margin:12px 0 8px;color:#e2e8f0}
+  .kbd{border:1px solid #334155;padding:1px 6px;border-radius:6px;background:#0b1220;color:#cbd5e1;font-size:12px}
+  .slider{display:flex;align-items:center;gap:10px}
+  .badge{display:inline-block;padding:2px 8px;border:1px solid var(--border);border-radius:999px;background:#0b1220;color:#e5e7eb;font-size:12px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Interview Kit v0.3</h1>
+  <div class="sub">JD-aware questions with seeded variety + role-specific banks + geo constraints + depth control. Works fully offline.</div>
+
+  <div class="grid">
+    <div class="panel">
+      <label for="jd">Job Description</label>
+      <textarea id="jd" placeholder="Paste a JD here (e.g., Associate Product Manager, Payments)…"></textarea>
+
+      <div class="row-3" style="margin-top:12px">
+        <div>
+          <label for="role">Role Type</label>
+          <select id="role">
+            <option>Product Manager</option>
+            <option selected>Associate Product Manager</option>
+            <option>Product Owner</option>
+            <option>Junior Product Manager</option>
+          </select>
+        </div>
+        <div>
+          <label for="geo">Geo (constraints)</label>
+          <select id="geo">
+            <option selected>Global</option>
+            <option>EU</option>
+            <option>UK</option>
+            <option>UAE</option>
+            <option>Singapore</option>
+          </select>
+        </div>
+        <div>
+          <label for="depth">Question Depth</label>
+          <div class="slider">
+            <input id="depth" type="range" min="1" max="3" value="2" oninput="depthLabel(this.value)"/>
+            <span id="depth_label" class="badge">Standard</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="chips muted small">
+        <span>Understands domains & extracts features/metrics/stakeholders/tools. Geo adds constraints (e.g., GDPR, PSD2, MAS). Depth adjusts question count & sophistication.</span>
+      </div>
+
+      <div style="margin-top:14px;display:flex;gap:10px;flex-wrap:wrap">
+        <button class="btn primary" onclick="generate()">⚡ Generate Kit</button>
+        <button class="btn" onclick="prefill()">Try Example JD</button>
+        <button class="btn" onclick="copyAll()">Copy All</button>
+        <button class="btn" onclick="downloadMD()">Download .md</button>
+        <span id="status" class="metric">Ready</span>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="section-title">Session metrics (local)</div>
+      <div class="chips">
+        <div class="chip">Kits generated: <span id="m_gen">0</span></div>
+        <div class="chip">Last domain: <span id="m_dom">–</span></div>
+        <div class="chip">Last seniority: <span id="m_sen">–</span></div>
+        <div class="chip">Context: <span id="m_ctx">–</span></div>
+        <div class="chip">Geo: <span id="m_geo">–</span></div>
+        <div class="chip">Depth: <span id="m_depth">–</span></div>
+      </div>
+      <div class="muted small" style="margin-top:10px">
+        Deterministic variety: same JD+role+geo+depth yields the same kit; different inputs produce different sets.
+      </div>
+    </div>
+  </div>
+
+  <div class="panel" style="margin-top:18px">
+    <div class="section-title">Output</div>
+    <div id="out" class="out small">Paste a JD and click “Generate Kit”.</div>
+  </div>
+
+  <div class="muted small" style="margin-top:8px">v0.3 — seeded heuristic generator with role/geo/depth controls.</div>
+</div>
+
+<script>
+// ---------- Domain & seniority ----------
+const DOMAINS = [
+  {name:"fintech", keys:["fintech","card","cards","payments","psp","issuer","acquirer","kyc","aml","bank","wallet","checkout","3ds","fraud","ledger","reconciliation","chargeback","settlement"]},
+  {name:"marketplace", keys:["marketplace","seller","merchant","courier","dispatch","supply","demand","take rate","gmv","catalog"]},
+  {name:"logistics", keys:["logistics","fulfillment","delivery","fleet","dispatch","routing","warehouse","last-mile","eta"]},
+  {name:"travel", keys:["travel","airline","hotel","booking","gds","reservation","serp","etravel","getyourguide"]},
+  {name:"health", keys:["health","patient","clinical","device","care","diagnostic","hl7","fhir"]},
+  {name:"ai/ml", keys:["ai","ml","model","llm","prompt","inference","classification","nlp","computer vision","embedding"]},
+  {name:"data", keys:["analytics","amplitude","mixpanel","experiment","ab test","a/b","sql","event","taxonomy","warehouse","bigquery","snowflake","dbt"]},
+  {name:"gaming", keys:["game","gaming","monetization","gacha","liveops","leaderboard","xp","session"]},
+  {name:"saas", keys:["b2b","saas","crm","erp","sso","saml","rbac","subscription","billing","entitlements"]}
+];
+
+const SENIORITY = [
+  {name:"Intern",  keys:["intern","internship"]},
+  {name:"Junior",  keys:["junior","entry","graduate","apm","associate"]},
+  {name:"Mid",     keys:["mid ","intermediate","3+","ii "]},
+  {name:"Senior",  keys:["senior","iii","lead","staff"]}
+];
+
+// ---------- Geo constraints (non-legal hints) ----------
+const GEO_CONSTRAINTS = {
+  "Global": ["Data privacy best practices","Accessibility considerations","Localization readiness"],
+  "EU": ["GDPR & data minimization","Cookie consent & analytics","PSD2/SCA for payments"],
+  "UK": ["UK GDPR & ICO guidance","Open Banking/PSD2 nuances","Consumer Duty (outcomes focus)"],
+  "UAE": ["UAE data protection expectations","Local KYC/AML norms","Arabic localization & RTL checks"],
+  "Singapore": ["PDPA (data obligations)","MAS guidance for fintech","Localization nuances (EN/Singlish)"]
+};
+
+// ---------- Context extraction ----------
+const CONTEXT_BANK = {
+  features: {
+    checkout:["checkout","authorization","auth rate","3ds","psp","payment","fraud","risk","ledger","reconciliation"],
+    onboarding:["onboarding","activation","time to value","ttv","signup","kyc","aml"],
+    search:["search","serp","ranking","ctr","filter","sort","facet"],
+    pricing:["pricing","bundles","discount","promotion","upsell"],
+    logistics:["dispatch","routing","eta","fulfillment","slotting"],
+    content:["watchlist","recommendation","reco","catalog","curation"]
+  },
+  metrics: ["activation","retention","nps","auth rate","ctr","cvr","dau","wau","mau","time to value","ltv","churn","slas","latency"],
+  stakeholders: ["psp","compliance","legal","merchant","courier","operation","ops","risk","finance","support","sales","partner","vendor","engineering","design"],
+  tools: ["amplitude","mixpanel","sql","bigquery","snowflake","dbt","figma","jira","ga4","tableau","looker","api","sdk"]
+};
+
+function detectDomain(text){
+  const t = text.toLowerCase();
+  let best = {name:"general", hits:0};
+  for(const d of DOMAINS){
+    let hits = 0;
+    for(const k of d.keys){ if(t.includes(k)) hits++; }
+    if(hits>best.hits) best = {name:d.name, hits};
+  }
+  return best.name;
+}
+
+function detectSeniority(text){
+  const t = text.toLowerCase();
+  for(const s of SENIORITY){ for(const k of s.keys){ if(t.includes(k)) return s.name; } }
+  if(t.includes("senior")) return "Senior";
+  if(t.includes("junior")) return "Junior";
+  return "Mid";
+}
+
+function extractContext(text){
+  const t = text.toLowerCase();
+  const found = {features:[],metrics:[],stakeholders:[],tools:[]};
+  for(const [feat, keys] of Object.entries(CONTEXT_BANK.features)){
+    if(keys.some(k=>t.includes(k))) found.features.push(feat);
+  }
+  for(const m of CONTEXT_BANK.metrics){ if(t.includes(m)) found.metrics.push(m); }
+  for(const s of CONTEXT_BANK.stakeholders){ if(t.includes(s)) found.stakeholders.push(s); }
+  for(const tl of CONTEXT_BANK.tools){ if(t.includes(tl)) found.tools.push(tl); }
+  return {
+    feature: found.features[0] || "onboarding",
+    metric:  found.metrics[0]  || "activation",
+    stakeholder: found.stakeholders[0] || "engineering",
+    tool: found.tools[0] || "Amplitude"
+  };
+}
+
+// ---------- Seeded randomness ----------
+function hashStr(s){
+  let h = 0;
+  for(let i=0;i<s.length;i++){ h = (Math.imul(31,h) + s.charCodeAt(i))|0; }
+  return h>>>0;
+}
+function seededRng(seed){
+  let x = hashStr(seed) || 123456789;
+  return function(){
+    x ^= x<<13; x ^= x>>>17; x ^= x<<5;
+    return (x>>>0)/4294967296;
+  }
+}
+function pickN(arr, n, rnd){
+  const a = arr.slice();
+  for(let i=a.length-1;i>0;i--){ const j = Math.floor(rnd()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; }
+  return a.slice(0, Math.min(n, a.length));
+}
+
+// ---------- Role-specific competencies ----------
+const ROLE_COMP = {
+  "Product Manager": ["Product Strategy","Growth & Experiments","Platform Thinking"],
+  "Associate Product Manager": ["Learning Agility","Ownership & Bias to Action"],
+  "Product Owner": ["Backlog & Acceptance Criteria","Scrum & Rituals","Stakeholder Alignment"],
+  "Junior Product Manager": ["Foundations of Product Sense","Execution Fundamentals"]
+};
+
+const COMP_BANK = {
+  core: ["Product Sense","Execution","Analytical & Metrics","User Research & UX","Stakeholder Management","Technical Fluency"],
+  fintech: ["Risk & Compliance","Payments Architecture"],
+  marketplace: ["Supply–Demand Dynamics","Logistics & SLA"],
+  logistics: ["Routing & Dispatch","Operational Excellence"],
+  travel: ["Search & Booking Conversion","Inventory & Pricing"],
+  health: ["Regulatory & Safety","Clinician Workflow"],
+  "ai/ml": ["Model Quality & Evaluation","Prompt/Inference Strategy"],
+  data: ["Experimentation & Event Taxonomy"],
+  gaming: ["Economy & LiveOps"],
+  saas: ["B2B Onboarding & Retention","Entitlements & Billing"]
+};
+
+// ---------- Question templates ----------
+const Q_TEMPLATES = {
+  "Product Sense":[
+    "Pick a {feature} moment in our product and outline users’ top 2 pains. How would you validate them quickly?",
+    "Describe a v0 to move **{metric}** for {feature}. What trade-offs would you accept and why?",
+    "Given limited eng capacity, which {feature} idea do you cut and what do you measure instead?"
+  ],
+  "Execution":[
+    "Walk through how you’d ship a {feature} improvement in <6 weeks: scope, risks, comms, and definition of done.",
+    "A dependency slips by 2 sprints. How do you re-plan and protect the **{metric}** goal?",
+    "What’s your approach to writing stories for {feature} so delivery remains predictable?"
+  ],
+  "Analytical & Metrics":[
+    "Define a North Star for this team and 2 guardrails. How would you instrument events (with {tool}) for {feature}?",
+    "You see a 10% drop in **{metric}**. How do you debug with cohorts and taxonomy?",
+    "Which leading indicators would you watch weekly for {feature}?"
+  ],
+  "User Research & UX":[
+    "How would you run 5 user sessions in 3 days to inform {feature}? What decision will their feedback change?",
+    "Share an example where research changed your roadmap. What moved and what was the outcome?",
+    "Design a lightweight usability test for {feature}. What’s an acceptable success rate?"
+  ],
+  "Stakeholder Management":[
+    "You and {stakeholder} disagree on scope for {feature}. How do you decide and align?",
+    "How do you keep execs informed on {metric} without disrupting the team?",
+    "What status ritual keeps cross-functional partners engaged but efficient?"
+  ],
+  "Technical Fluency":[
+    "Sketch the simplest system for {feature}. Where could it fail and how would you de-risk it?",
+    "Which API/SDK changes would you need for {feature}, and what’s the rollout plan?",
+    "What error budgets or SLAs would you set for {feature}?"
+  ],
+  // PO-specific
+  "Backlog & Acceptance Criteria":[
+    "Write a user story for {feature} with clear acceptance criteria and edge cases.",
+    "How do you keep the backlog clean and prioritized week to week?"
+  ],
+  "Scrum & Rituals":[
+    "Your sprint carries over repeatedly. What changes do you make to planning, refinement, or reviews?",
+    "How do you measure ceremony effectiveness without adding overhead?"
+  ],
+  "Stakeholder Alignment":[
+    "Two stakeholders want conflicting outcomes for {feature}. Map the decision, trade-offs, and comms plan.",
+    "How do you handle scope creep during sprint execution?"
+  ],
+  // PM-specific
+  "Product Strategy":[
+    "Define a simple strategy for this domain. What’s the focus, moat, and 12-month bet?",
+    "How do you translate strategy into a 2-quarter roadmap with measurable goals?"
+  ],
+  "Growth & Experiments":[
+    "Propose 3 experiments to lift **{metric}** for {feature}. Pick one to run first and define MDE.",
+    "How do you handle test collisions and seasonality?"
+  ],
+  "Platform Thinking":[
+    "What platform abstractions would you consider for {feature}?",
+    "How do you decide between building a platform feature vs a vertical MVP?"
+  ],
+  // APM/Junior
+  "Learning Agility":[
+    "Describe a time you learned a new domain fast. What did you do in week 1 vs week 2?",
+    "How do you ask for feedback and turn it into a concrete plan?"
+  ],
+  "Ownership & Bias to Action":[
+    "Tell me about a time you shipped something end-to-end without being asked.",
+    "What’s a 7-day plan you’d execute to improve {feature}?"
+  ],
+  "Foundations of Product Sense":[
+    "How would you identify the top user segments and needs for {feature}?",
+    "Outline a napkin PRD for {feature} with a single success metric."
+  ],
+  "Execution Fundamentals":[
+    "How do you estimate small vs medium tasks with engineering?",
+    "What’s your check-list before calling a story ‘done’?"
+  ],
+  // Domain extensions
+  "Risk & Compliance":[
+    "3DS causes friction in checkout. Propose experiments that protect fraud while improving **{metric}**.",
+    "Design a dispute/chargeback flow with key guardrails."
+  ],
+  "Payments Architecture":[
+    "How would you route across PSPs to maximize auth rate while controlling cost and latency?",
+    "Draft a minimal ledger to support wallet top-ups and refunds — what invariants must hold?"
+  ],
+  "Supply–Demand Dynamics":[
+    "Peak-time cancellations spike. What would you test to balance supply/demand and protect SLA?",
+    "Design an incentive or pricing test. What’s your success metric and horizon?"
+  ],
+  "Routing & Dispatch":[
+    "Create a 30-min diagnosis plan for late deliveries in one region. What data do you need first?",
+    "How do you prioritize ETA accuracy vs delivery success rate?"
+  ],
+  "Operational Excellence":[
+    "Propose 3 process changes to cut cycle time by 20% in the next quarter.",
+    "Which dashboards do you ship for on-call and incident review? Why those first?"
+  ],
+  "Search & Booking Conversion":[
+    "Lift SERP CTR by 5% in 4 weeks — what hypotheses and tests would you run?",
+    "How do you design a safer cancellation flow without hurting revenue?"
+  ],
+  "Inventory & Pricing":[
+    "Experiment with price while protecting availability: what’s your plan and what do you watch?",
+    "Outline an A/B for upsell bundles; define success + guardrails."
+  ],
+  "Regulatory & Safety":[
+    "What needs validation before a patient-facing release? What documentation is required?",
+    "A critical adverse event occurs — what’s your product response plan?"
+  ],
+  "Clinician Workflow":[
+    "Shadow a clinician for a day — what would you capture and change first?",
+    "How do you measure cognitive load in a workflow?"
+  ],
+  "Model Quality & Evaluation":[
+    "Beyond accuracy, how would you track model quality (bias, drift, latency)?",
+    "Draft an offline eval + online ramp plan for a new model in production."
+  ],
+  "Prompt/Inference Strategy":[
+    "Latency vs quality: how do you tune prompts/models for this use case?",
+    "Propose a red-team plan against prompt injection and jailbreaks."
+  ],
+  "Experimentation & Event Taxonomy":[
+    "Name events for onboarding and define properties. What makes a good taxonomy?",
+    "When do you use A/A or AA/BB tests? Why?"
+  ],
+  "Economy & LiveOps":[
+    "Pitch a live-ops event to lift D1 retention by 2%. What risks do you watch?",
+    "How do you prevent pay-to-win dynamics while monetizing?"
+  ],
+  "B2B Onboarding & Retention":[
+    "Shorten time-to-first-value by 20% for new accounts — what would you change?",
+    "Design a success plan for a new enterprise customer — who does what by when?"
+  ],
+  "Entitlements & Billing":[
+    "Plan a pricing/packaging change — what data do you need first?",
+    "Design a roles/permissions model for admin/operator/user."
+  ]
+};
+
+// ---------- Helpers ----------
+function buildCompetencies(domain, role){
+  const base = [...COMP_BANK.core];
+  const ext = COMP_BANK[domain] || [];
+  const roleAdd = ROLE_COMP[role] || [];
+  return [...new Set([...base, ...ext, ...roleAdd])];
+}
+
+function fillTemplate(tpl, ctx, seniority, domain, geo){
+  let out = tpl
+    .replaceAll("{feature}", ctx.feature)
+    .replaceAll("{metric}", ctx.metric)
+    .replaceAll("{stakeholder}", ctx.stakeholder)
+    .replaceAll("{tool}", (ctx.tool||"Amplitude"))
+    .replaceAll("{domainFocus}", domain==="general" ? "the primary funnel" : domain);
+  if (geo !== "Global"){
+    out = out.replace("What trade-offs", `Considering ${geo} constraints, what trade-offs`);
+    out = out.replace("How would you instrument", `With ${geo} constraints, how would you instrument`);
+  }
+  if (seniority==="Junior" || seniority==="Intern"){
+    out = out.replaceAll("Draft","Outline").replaceAll("Plan","Outline");
+  } else if (seniority==="Senior"){
+    out = out.replaceAll("Outline","Draft").replaceAll("Describe","Design");
+  }
+  return out;
+}
+
+// depth: 1 Basic (1 q/comp), 2 Standard (2 q/comp), 3 Advanced (3 q/comp + follow-up)
+function questionsPerComp(depth){ return depth===1?1:depth===2?2:3; }
+
+function makeQuestions(competencies, domain, ctx, rnd, seniority, geo, depth){
+  const per = questionsPerComp(depth);
+  const blocks = [];
+  for(const c of competencies){
+    const bank = Q_TEMPLATES[c] || [];
+    const picks = pickN(bank, per, rnd).map(q => fillTemplate(q, ctx, seniority, domain, geo));
+    if(picks.length){
+      let block = `### ${c}\n- ${picks.join("\n- ")}`;
+      if(depth===3){ block += `\n  - *Follow-up:* What risks/guardrails would you set and how would you monitor them weekly?`; }
+      blocks.push(block);
+    }
+  }
+  return blocks.join("\n\n");
+}
+
+function makePlan(role, geo){
+  const plan30 = `**30-min plan (${role})**
+- 0–3 min: Warm-up, role context
+- 3–15 min: Deep-dive on recent project (scope → decisions → result; probe trade-offs)
+- 15–25 min: Scenario on domain area; define metric + constraints; outline v0
+- 25–30 min: Q&A + next steps`;
+  const plan45 = `**45-min (alt)**
+- 0–5: Intro & goals
+- 5–20: Product sense prompt (user, problem, options, pick, metric, risks)
+- 20–35: Execution prompt (delivery plan, risks, comms)
+- 35–45: Q&A`;
+  const geoLines = (GEO_CONSTRAINTS[geo]||[]).map(g => "• " + g).join("\n");
+  const geoSec = geo === "Global" ? "" : `\n\n**Geo considerations (${geo})**\n${geoLines}`;
+  return plan30 + "\n\n" + plan45 + geoSec;
+}
+
+function makeRubric(){
+  return `**Scoring rubric (1–5)**
+1 — Vague answers, no metrics, unclear role in outcomes
+2 — Some structure; weak metrics; limited trade-off thinking
+3 — Clear structure; basic metrics; reasonable decisions
+4 — Strong structure; crisp metrics; anticipates risks; user-obsessed
+5 — Exceptional clarity; deep metrics; first-principles & pragmatic trade-offs; teaches interviewers`;
+}
+
+function summarize(text){
+  const s = text.split("\n").map(l=>l.trim()).filter(Boolean)[0] || "";
+  return s.slice(0, 160);
+}
+
+function depthLabel(v){
+  const map = {1:"Basic",2:"Standard",3:"Advanced"};
+  document.getElementById('depth_label').innerText = map[+v]||"Standard";
+}
+
+// ---------- Generate ----------
+function generate(){
+  const jd = document.getElementById('jd').value.trim();
+  if(!jd){ document.getElementById('status').innerText="Please paste a JD."; return; }
+  const role = document.getElementById('role').value;
+  const geo = document.getElementById('geo').value;
+  const depth = parseInt(document.getElementById('depth').value,10) || 2;
+  const domain = detectDomain(jd);
+  const seniority = detectSeniority(jd);
+  const ctx = extractContext(jd);
+
+  const seed = `${jd}|${role}|${geo}|${depth}`;
+  const rng = seededRng(seed);
+  const compsFull = buildCompetencies(domain, role);
+  const compCount = depth===1 ? 6 : depth===2 ? 8 : 9;
+  const comps = pickN(compsFull, compCount, rng);
+  const qs = makeQuestions(comps, domain, ctx, rng, seniority, geo, depth);
+  const plan = makePlan(role, geo);
+  const rubric = makeRubric();
+  const summary = summarize(jd);
+
+  const md =
+`# Interview Kit — ${role}
+**JD summary:** ${summary}
+**Detected domain:** ${domain} • **Seniority:** ${seniority}
+**Context:** feature=${ctx.feature}, metric=${ctx.metric}, stakeholder=${ctx.stakeholder}, tool=${ctx.tool}
+**Geo:** ${geo} • **Depth:** ${depth===1?"Basic":depth===2?"Standard":"Advanced"}
+
+## Competencies (focus)
+${comps.map(c=>"• "+c).join("\n")}
+
+## Questions
+${qs}
+
+## Interview Plan
+${plan}
+
+## Scoring Rubric
+${rubric}
+`;
+
+  document.getElementById('out').textContent = md;
+  document.getElementById('status').innerText = "Generated ✓";
+  localStorage.setItem("ik_gen", (parseInt(localStorage.getItem("ik_gen")||"0")+1).toString());
+  document.getElementById('m_gen').innerText = localStorage.getItem("ik_gen");
+  document.getElementById('m_dom').innerText = domain;
+  document.getElementById('m_sen').innerText = seniority;
+  document.getElementById('m_ctx').innerText = `${ctx.feature}/${ctx.metric}/${ctx.stakeholder}/${ctx.tool}`;
+  document.getElementById('m_geo').innerText = geo;
+  document.getElementById('m_depth').innerText = depth===1?"Basic":depth===2?"Standard":"Advanced";
+}
+
+function copyAll(){
+  const txt = document.getElementById('out').textContent;
+  if(!txt || txt.startsWith("Paste a JD")) return;
+  navigator.clipboard.writeText(txt).then(()=>{ document.getElementById('status').innerText = "Copied ✓"; });
+}
+
+function downloadMD(){
+  const txt = document.getElementById('out').textContent;
+  if(!txt || txt.startsWith("Paste a JD")) return;
+  const blob = new Blob([txt], {type:"text/markdown;charset=utf-8"});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = "interview_kit_v0.3.md";
+  a.click();
+  URL.revokeObjectURL(a.href);
+  document.getElementById('status').innerText = "Saved ✓";
+}
+
+function prefill(){
+  const sample = `We are hiring an Associate Product Manager to join our Payments team.
+You will work with engineering and design to improve checkout authorization rates and reduce fraud.
+Responsibilities include defining product requirements, writing user stories, prioritizing backlogs, partnering with PSPs, and analyzing funnel metrics (Amplitude/SQL).
+Knowledge of KYC/AML, 3DS, ledgering, reconciliation, and risk rules is a plus.
+You will run experiments, collaborate with compliance, and improve time-to-value for merchants.`;
+  document.getElementById('jd').value = sample;
+  document.getElementById('status').innerText = "Example loaded";
+}
+</script>
+</body>
+</html>
